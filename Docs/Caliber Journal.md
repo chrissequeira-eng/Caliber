@@ -82,3 +82,30 @@ A dated log of discussions, decisions and brainstorming for the second resume pr
 **Open decisions recorded in the file.** How clarifying questions are detected (leaning towards an explicit `ask_user` graph action), time zone handling, overlap behavior for `create_event`, streaming, FastMCP transport, and where tool classes are stored.
 
 **Still to update.** The SRS and SPEC still mention SQLite and the older structure.
+## Entry 8: 23 Dec 2026, Foundation: Postgres running
+
+**Done.** Wrote `config.py` (infrastructure `Settings` plus a frozen `RunConfig`), `docker-compose.yml`, the Postgres init script and `.env.example`. The Postgres 16 container is healthy, and `caliber_app`, `caliber_eval` and `caliber_checkpoints` all exist.
+
+**Problems and lessons.**
+- The first start created no `caliber_*` databases. Postgres init scripts run only on an empty data volume, so the volume had to be reset with `docker compose down -v`.
+- Running commands immediately after `up -d` failed because Postgres takes a few seconds to initialize. `docker compose up -d --wait` waits for the health check.
+- A `uv run ...` command typed inside the psql prompt was read as SQL. psql commands and shell commands live in different prompts.
+- `psql` needs `-d postgres` when the user has no database of the same name.
+
+**Remaining for step 1.** Confirm that `config.py` loads from the repo root.
+## Entry 9: 23 Dec 2026, Database layer complete
+
+**Done.** Wrote and tested `schema.sql` (six tables), `connection.py` (short-lived connections with dict rows), `reset.py` (schema, truncate, restart identities, with a guard that allows only `caliber_app` and `caliber_eval`) and `seed.py` (fixture version 1).
+
+**Decisions.** All times stored as UTC `TIMESTAMPTZ`. No `now()` defaults; the application supplies times from the frozen clock. Seed dates are offsets from the frozen "today" (Monday 2 March 2026, 09:00 UTC). Folder names are capitalized (`Db`, `Tools`, and so on).
+
+**Designed-in hard cases.** Overlapping events, two standups, two contacts named Sam, notes sharing keywords, and a draft already queued in the outbox.
+
+**Verified.** Two consecutive resets produce identical data. Changing the frozen date shifts every row consistently.
+## Entry 10: 24 Dec 2026, Data-access layer and tests
+
+**Done.** Built the rest of the `Db` folder: typed errors (`not_found`, `invalid_argument`, `conflict`), Pydantic row models, and one data-access module per table (events, tasks, notes, contacts, drafts). Wrote 25 database tests that run against the eval database, reseeded before every test.
+
+**Decisions.** Functions take an open connection as their first argument so callers control transactions. Overlap policy for `create_event` stays in the tool layer. Deletes return the removed row. Searches match every word, case-insensitively, with LIKE wildcards escaped. `list_tasks(due_before=...)` is strict. All timestamps come from the caller's frozen clock.
+
+**Verified.** All tests pass. Deliberately breaking the wildcard escaping and the already-queued check made the matching tests fail.

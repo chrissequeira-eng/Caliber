@@ -1,13 +1,21 @@
 [project]
 name = "caliber"
 version = "0.1.0"
-description = "Add your description here"
+description = "Local tool-calling agent (LangGraph, FastMCP, FastAPI) with human approval and an eval harness that measures every improvement."
 readme = "README.md"
 authors = [
     { name = "chrissequeira-eng", email = "professional.chrissequeira@gmail.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "fastmcp>=4.2.6",
+    "langchain-ollama>=1.2.0",
+    "langgraph>=1.2.24",
+    "langgraph-checkpoint-postgres>=3.2.1",
+    "psycopg-pool>=3.3.3",
+    "psycopg[binary]>=3.3.9",
+    "pydantic>=2.14.4",
+]
 
 [project.scripts]
 caliber = "caliber:main"
@@ -15,3 +23,13 @@ caliber = "caliber:main"
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
+timeout = 60

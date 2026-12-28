@@ -240,7 +240,7 @@ The evals (dataset, metrics, protocol) come after step 8.
 ## 8. Open decisions
 
 1. **How "ask a clarifying question" is detected.** Plain text cannot be reliably told apart from a normal answer. Options: give the agent a graph-level `ask_user` action (not one of the 14 tools) so the behavior is explicit and easy to score, or classify clarifications afterwards with a judge. This decides whether `needs_clarification` exists as a status.
-2. **Time zone handling.** Which time zone the tools use, and whether the user's phrasing ("3pm") is read in that zone.
+2. ~~Time zone handling.~~ **Decided:** UTC for the baseline. Times are stored as `TIMESTAMPTZ` in UTC, tool arguments and results use ISO 8601 with an offset, and `TIMEZONE=UTC` in the run configuration. Reading phrases like "3pm" in a local zone is a possible later iteration.
 3. **Overlapping events.** Should `create_event` return a `conflict` error when it overlaps an existing event, or allow it? A conflict error makes harder, more realistic cases.
 4. **Streaming.** Whether `/chat` streams the response (for the UI) or returns it whole.
 5. **FastMCP transport.** Run the tool server as a separate process over HTTP, or start it from the agent process.
