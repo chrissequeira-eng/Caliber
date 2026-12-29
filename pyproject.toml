@@ -8,13 +8,16 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "fastapi>=0.165.0",
     "fastmcp>=4.2.6",
+    "httpx>=0.29.0",
     "langchain-ollama>=1.2.0",
     "langgraph>=1.2.24",
     "langgraph-checkpoint-postgres>=3.2.1",
     "psycopg-pool>=3.3.3",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",
+    "uvicorn>=0.54.0",
 ]
 
 [project.scripts]

@@ -39,6 +39,30 @@ if sys.platform == "win32":
 Status = Literal["completed", "awaiting_approval", "awaiting_user"]
 
 
+def run_async(coroutine: Any) -> Any:
+    """Run a coroutine on a Selector event loop, which psycopg's async mode needs.
+
+    Use this for program entry points (the CLI, the API server). On Windows, asyncio.run()
+    and uvicorn both pick the Proactor loop by default, and the event loop policy set
+    above is not always honoured, so the loop is supplied explicitly here.
+    """
+    with asyncio.Runner(loop_factory=asyncio.SelectorEventLoop) as runner:
+        return runner.run(coroutine)
+
+
+def check_event_loop(loop: Any) -> None:
+    """Fail fast, with a clear message, on the event loop psycopg's async mode cannot use.
+
+    Without this check, a wrong loop shows up as a wall of "error connecting in pool-1"
+    lines and a PoolTimeout after 30 seconds.
+    """
+    if type(loop).__name__ == "ProactorEventLoop":
+        raise RuntimeError(
+            "psycopg's async mode cannot run on the Proactor event loop (Windows' default). "
+            "Start the program through run_async(), for example: uv run python -m caliber.Api.app"
+        )
+
+
 class ThreadStateError(Exception):
     """The requested action does not fit the thread's current state."""
 
@@ -69,8 +93,10 @@ class AgentRunner:
         self._db_url = db_url
         self._pool: AsyncConnectionPool | None = None
         self.graph: Any = None
+        self.tools: list = []  # filled in __aenter__; the API lists them at GET /tools
 
     async def __aenter__(self) -> "AgentRunner":
+        check_event_loop(asyncio.get_running_loop())
         self._pool = AsyncConnectionPool(
             conninfo=self.settings.checkpoint_database_url,
             max_size=5,
@@ -82,6 +108,7 @@ class AgentRunner:
         await checkpointer.setup()
 
         tools = self._tools if self._tools is not None else await load_mcp_tools(self.settings.mcp_server_url)
+        self.tools = tools
         model = self._model or build_model(self.run_config, self.settings)
         self.graph = build_graph(
             model=model,
@@ -139,6 +166,39 @@ class AgentRunner:
     async def get_state(self, thread_id: str) -> dict[str, Any]:
         """The raw graph state for a thread (empty dict if the thread does not exist)."""
         return (await self.graph.aget_state(self._config(thread_id))).values or {}
+
+    async def describe_thread(self, thread_id: str) -> dict[str, Any] | None:
+        """Status, state and pending item of a thread, or None if the thread does not exist."""
+        snapshot = await self.graph.aget_state(self._config(thread_id))
+        values = snapshot.values or {}
+        if not values:
+            return None
+        pending = self._pending(snapshot)
+        if pending is None:
+            status: Status = "completed"
+        elif pending["type"] == "approval":
+            status = "awaiting_approval"
+        else:
+            status = "awaiting_user"
+        return {
+            "thread_id": thread_id,
+            "status": status,
+            "values": values,
+            "pending": pending,
+            "updated_at": snapshot.created_at,
+        }
+
+    async def list_threads(self, limit: int = 50) -> list[dict[str, Any]]:
+        """The most recently active threads, newest first (same shape as describe_thread)."""
+        async with self._pool.connection() as conn:
+            cursor = await conn.execute(
+                "SELECT thread_id FROM checkpoints GROUP BY thread_id "
+                "ORDER BY max(checkpoint_id) DESC LIMIT %s",
+                (limit,),
+            )
+            rows = await cursor.fetchall()
+        threads = [await self.describe_thread(row["thread_id"]) for row in rows]
+        return [t for t in threads if t is not None]
 
     # ---------- helpers ----------
 

@@ -8,7 +8,7 @@ Type a request. Consequential actions stop and ask you to approve. Ctrl+C or an
 empty line quits.
 """
 
-import asyncio
+from caliber.Agent.runner import AgentRunner, TurnResult,run_async
 from typing import Any
 
 from caliber.Agent.runner import AgentRunner, TurnResult
@@ -54,7 +54,7 @@ async def chat() -> None:
 
 
 def main() -> None:
-    asyncio.run(chat())
+    run_async(chat())
 
 
 if __name__ == "__main__":
