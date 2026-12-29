@@ -17,6 +17,7 @@ dependencies = [
     "psycopg-pool>=3.3.3",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",
+    "streamlit>=1.68.0",
     "uvicorn>=0.54.0",
 ]
 

@@ -28,7 +28,7 @@ class RunConfig(BaseModel):
     temperature: float = 0.0  # low/zero for evals
     prompt_version: str = "v0"  # folder under agent/prompts/
     max_steps: int = 8  # cap on agent loop iterations
-    frozen_now: datetime = datetime(2026, 3, 2, 9, 0, 0)  # fixed "today" (a Monday)
+    frozen_now: datetime | None = None  # None = the real clock; set it to freeze "today" (tests and evals do)
     timezone: str = "UTC"
     num_ctx: int = 8192  # context window sent to Ollama; its small default can cut off the tool list
 
