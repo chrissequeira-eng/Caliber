@@ -12,7 +12,11 @@ Version 1 returns whole responses (no streaming).
 import asyncio
 from collections.abc import Awaitable
 from contextlib import asynccontextmanager
+from tracemalloc import start
 from typing import Any
+from datetime import datetime
+from pydantic import AwareDatetime
+from caliber.Db.events import list_events_between 
 
 import httpx
 import ollama
@@ -262,6 +266,12 @@ def create_app(runner: AgentRunner | None = None, settings: Settings | None = No
             for t in threads
         ]
 
+    @app.get("/events")  # CHECK: app or router variable
+    async def get_events(start: AwareDatetime, end: AwareDatetime):
+        # CHECK: use the same database URL setting as the rest of the app
+        async with await psycopg.AsyncConnection.connect(settings.database_url) as conn:
+            return await list_events_between(conn, start, end)
+
     @app.post("/admin/reset")
     async def admin_reset():
         """Reset the app database to the seed fixture. Only exists when ENABLE_ADMIN is true."""
@@ -270,7 +280,11 @@ def create_app(runner: AgentRunner | None = None, settings: Settings | None = No
         version = await asyncio.to_thread(seed_database, settings.database_url)
         return {"reset": True, "fixture_version": version}
 
+    
+
     return app
+
+
 
 
 def main() -> None:

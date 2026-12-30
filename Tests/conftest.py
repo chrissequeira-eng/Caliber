@@ -6,12 +6,18 @@ each other. Docker Compose must be running (docker compose up -d --wait).
 """
 
 import asyncio
+import os
 
-import pytest
+# Tests pin the clock to the fixture date (a Monday), whatever .env or the shell say.
+# This must happen before caliber.config is imported. Tool servers started by the tests
+# inherit it.
+os.environ["FROZEN_NOW"] = "2026-03-02T09:00:00"
 
-from caliber.config import get_settings
-from caliber.Db.connection import get_connection
-from caliber.Db.seed import seed_database
+import pytest  # noqa: E402
+
+from caliber.config import get_settings  # noqa: E402
+from caliber.Db.connection import get_connection  # noqa: E402
+from caliber.Db.seed import seed_database  # noqa: E402
 
 
 @pytest.fixture

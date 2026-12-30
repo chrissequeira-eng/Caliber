@@ -6,8 +6,9 @@ Whether an overlapping event is an error is a policy decision for the tool layer
 
 from datetime import date, datetime, time, timedelta, timezone
 
-import psycopg
 
+import psycopg
+from psycopg.rows import dict_row
 from caliber.Db._common import require_text, to_utc
 from caliber.Db.errors import InvalidArgumentError, NotFoundError
 from caliber.Db.models import Event
@@ -93,3 +94,14 @@ def delete_event(conn: psycopg.Connection, event_id: int) -> Event:
     if row is None:
         raise NotFoundError(f"Event {event_id} not found")
     return Event(**row)
+
+async def list_events_between(conn, start: datetime, end: datetime) -> list[dict]:
+    """Events overlapping [start, end)."""
+    async with conn.cursor(row_factory=dict_row) as cur:
+        await cur.execute(
+            # CHECK: table and column names
+            "SELECT id, title, start_at, end_at FROM events "
+            "WHERE start_at < %s AND end_at > %s ORDER BY start_at",
+            (end, start),
+        )
+        return await cur.fetchall()

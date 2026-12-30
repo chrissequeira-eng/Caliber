@@ -10,6 +10,7 @@ current thread and draws that, so what you see is always what the server has
 
 import json
 from typing import Any
+from caliber.Ui.calendar_view import render_calendar
 
 import streamlit as st
 
@@ -30,7 +31,11 @@ st.session_state.setdefault("error", None)
 st.session_state.setdefault("ready", None)
 st.session_state.setdefault("run_config", None)
 
-
+page = st.sidebar.radio("View", ["Chat", "Calendar"])
+if page == "Calendar":
+    render_calendar(client.list_events)  # CHECK: client variable
+    st.stop()
+    
 def attempt(action, *args: Any, **kwargs: Any) -> Any:
     """Run an API call. On failure, remember the message (shown once) and return None."""
     try:

@@ -121,7 +121,7 @@ def seed_database(url: str | None = None, now: datetime | None = None) -> str:
     """Reset the target database, then load the fixture. Returns the fixture version."""
     settings = get_settings()
     target = url or settings.database_url
-    frozen_now = now or settings.run_config().frozen_now
+    frozen_now = now or settings.run_config().frozen_now or datetime.now(timezone.utc)
 
     reset_database(target)  # also enforces the database-name guard
     with get_connection(target) as conn:

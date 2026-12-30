@@ -71,3 +71,12 @@ class ApiClient:
 
     def list_threads(self, limit: int = 30) -> list[dict[str, Any]]:
         return self._request("GET", "/threads", params={"limit": limit})
+
+    def list_events(self, start, end) -> list[dict]:
+        response = httpx.get(
+            f"{self.base_url}/events",  # CHECK: attribute name
+            params={"start": start.isoformat(), "end": end.isoformat()},
+            timeout=10,
+        )
+        response.raise_for_status()
+        return response.json()
